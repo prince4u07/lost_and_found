@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/chat_message.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/chat_service.dart';
+import '../../widgets/async_state.dart';
+
+class ChatScreen extends StatefulWidget {
+  final String threadId;
+  final String title;
+  final String itemTitle;
+
+  const ChatScreen({
+    super.key,
+    required this.threadId,
+    required this.title,
+    required this.itemTitle,
+  });
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _controller = TextEditingController();
+  final _chatService = ChatService();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final uid = context.read<AppAuthProvider>().firebaseUser?.uid;
+    final text = _controller.text;
+    if (uid == null || text.trim().isEmpty) return;
+
+    setState(() => _sending = true);
+    try {
+      await _chatService.sendMessage(widget.threadId, uid, text);
+      _controller.clear();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Message not sent. Please try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final myUid = context.watch<AppAuthProvider>().firebaseUser?.uid ?? '';
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.title, style: const TextStyle(fontSize: 17)),
+            Text(widget.itemTitle,
+                style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: StreamBuilder<List<ChatMessage>>(
+              stream: _chatService.messagesForThread(widget.threadId),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const ErrorState();
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.data!.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.chat_bubble_outline,
+                    title: 'Start the conversation',
+                    message:
+                        'Keep personal contact details private until you are comfortable sharing them.',
+                  );
+                }
+                return ListView.builder(
+                  reverse: true,
+                  padding: const EdgeInsets.all(16),
+                  itemCount: snapshot.data!.length,
+                  itemBuilder: (context, index) {
+                    final message =
+                        snapshot.data![snapshot.data!.length - 1 - index];
+                    final mine = message.senderId == myUid;
+                    return Align(
+                      alignment:
+                          mine ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 310),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: mine
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(message.text),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      textCapitalization: TextCapitalization.sentences,
+                      minLines: 1,
+                      maxLines: 4,
+                      onSubmitted: (_) => _send(),
+                      decoration: const InputDecoration(hintText: 'Message'),
+                    ),
+                  ),
+                  IconButton.filled(
+                    tooltip: 'Send message',
+                    onPressed: _sending ? null : _send,
+                    icon: const Icon(Icons.send),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

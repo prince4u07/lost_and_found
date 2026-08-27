@@ -1,0 +1,87 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{userId} {
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'student'
+        && request.resource.data.email == request.auth.token.email;
+      allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+      allow delete: if false;
+    }
+
+    match /items/{itemId} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.userName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+        && request.resource.data.status == 'open'
+        && request.resource.data.isVerified == false
+        && request.resource.data.type in ['lost', 'found'];
+
+      allow read: if signedIn()
+        && (resource.data.isVerified == true
+          || resource.data.userId == request.auth.uid
+          || isAdmin());
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.status == 'resolved'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      allow delete: if isAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow create: if signedIn()
+        && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId))
+        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.isVerified == true
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([
+          request.auth.uid,
+          get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.userId
+        ]);
+      allow read: if signedIn() && resource.data.participants.hasAll([request.auth.uid]);
+      allow update: if signedIn()
+        && resource.data.participants.hasAll([request.auth.uid])
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.itemId == resource.data.itemId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'itemTitle',
+          'participantNames',
+          'lastMessage',
+          'lastMessageAt',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if signedIn()
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.participants.hasAll([request.auth.uid]);
+        allow create: if signedIn()
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.participants.hasAll([request.auth.uid])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
