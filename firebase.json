@@ -1,9 +1,1 @@
-{
-  "firestore": {
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  },
-  "storage": {
-    "rules": "storage.rules"
-  }
-}
+{"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"storage":{"rules":"storage.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"lost-and-found-bbd2c","appId":"1:981082012827:android:4985d2f64189fa8fd69a3e","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"lost-and-found-bbd2c","configurations":{"android":"1:981082012827:android:4985d2f64189fa8fd69a3e","web":"1:981082012827:web:ccc1ae9f20cc4034d69a3e"}}}}}}

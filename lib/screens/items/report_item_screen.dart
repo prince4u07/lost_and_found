@@ -189,6 +189,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
+            Text('What happened?', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
             SegmentedButton<ItemType>(
               segments: const [
                 ButtonSegment(
@@ -233,6 +235,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               ),
             ),
             const SizedBox(height: 20),
+            const SizedBox(height: 8),
+            Text('Item details', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _titleController,
               textCapitalization: TextCapitalization.sentences,
@@ -260,6 +265,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                   setState(() => _category = value ?? kItemCategories.first),
             ),
             const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            Text('Where & when', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
             TextFormField(
               readOnly: true,
               onTap: _chooseDate,

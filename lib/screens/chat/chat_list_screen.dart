@@ -42,16 +42,34 @@ class ChatListScreen extends StatelessWidget {
             return ListTile(
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-              title: Text(thread.otherUserName(userId)),
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                child: Text(
+                  thread.otherUserName(userId).isNotEmpty
+                      ? thread.otherUserName(userId).substring(0, 1).toUpperCase()
+                      : '?',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              title: Text(
+                thread.otherUserName(userId),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               subtitle: Text(
                 thread.lastMessage.isEmpty
                     ? thread.itemTitle
                     : thread.lastMessage,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white60),
               ),
-              trailing: Text(timeAgo(thread.lastMessageAt)),
+              trailing: Text(
+                timeAgo(thread.lastMessageAt),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white38),
+              ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => ChatScreen(

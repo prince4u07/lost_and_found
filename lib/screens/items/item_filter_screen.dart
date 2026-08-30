@@ -72,6 +72,8 @@ class _ItemFilterScreenState extends State<ItemFilterScreen> {
             onChanged: (value) => setState(() => _category = value ?? 'All'),
           ),
           const SizedBox(height: 20),
+          const Divider(),
+          const SizedBox(height: 8),
           TextField(
             controller: _locationController,
             decoration: const InputDecoration(
@@ -80,6 +82,8 @@ class _ItemFilterScreenState extends State<ItemFilterScreen> {
             ),
           ),
           const SizedBox(height: 24),
+          const Divider(),
+          const SizedBox(height: 8),
           Text('Date', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           RadioGroup<ItemDateRange>(

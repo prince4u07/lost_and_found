@@ -104,30 +104,62 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
         children: [
-          AspectRatio(
-            aspectRatio: 4 / 3,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: item.photoUrl == null || item.photoUrl!.isEmpty
-                  ? const ColoredBox(
-                      color: Color(0xFF171717),
-                      child: Icon(Icons.inventory_2_outlined, size: 64),
-                    )
-                  : Image.network(item.photoUrl!, fit: BoxFit.cover),
+          GestureDetector(
+            onTap: () {
+              if (item.photoUrl != null && item.photoUrl!.isNotEmpty) {
+                showDialog(
+                  context: context,
+                  builder: (_) => Dialog(
+                    backgroundColor: Colors.transparent,
+                    insetPadding: const EdgeInsets.all(16),
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: InteractiveViewer(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.network(item.photoUrl!, fit: BoxFit.contain),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+            },
+            child: Hero(
+              tag: 'item_photo_${item.id}',
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: item.photoUrl == null || item.photoUrl!.isEmpty
+                      ? const ColoredBox(
+                          color: Color(0xFF171717),
+                          child: Icon(Icons.inventory_2_outlined, size: 64),
+                        )
+                      : Image.network(item.photoUrl!, fit: BoxFit.cover),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 20),
           Row(
             children: [
-              Text(
-                item.type == ItemType.lost ? 'LOST' : 'FOUND',
-                style: TextStyle(
-                  color: item.type == ItemType.lost
-                      ? const Color(0xFFFF6B6B)
-                      : const Color(0xFF58D68D),
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
+              Chip(
+                label: Text(
+                  item.type == ItemType.lost ? 'LOST' : 'FOUND',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                    letterSpacing: 1.2,
+                  ),
                 ),
+                backgroundColor: item.type == ItemType.lost
+                    ? const Color(0xFFFF6B6B)
+                    : const Color(0xFF58D68D),
+                visualDensity: VisualDensity.compact,
+                side: BorderSide.none,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
               const Spacer(),
               Text(timeAgo(item.createdAt)),
@@ -138,28 +170,45 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
           const SizedBox(height: 12),
           Text(item.description, style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: 24),
-          _DetailRow(
-              icon: Icons.category_outlined,
-              label: 'Category',
-              value: item.category),
-          _DetailRow(
-              icon: Icons.location_on_outlined,
-              label: 'Location',
-              value: item.locationText),
-          _DetailRow(
-            icon: Icons.calendar_today_outlined,
-            label: 'Date',
-            value: _formatDate(item.itemDate),
+          Card(
+            color: const Color(0xFF141414),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  _DetailRow(
+                      icon: Icons.category_outlined,
+                      label: 'Category',
+                      value: item.category),
+                  _DetailRow(
+                      icon: Icons.location_on_outlined,
+                      label: 'Location',
+                      value: item.locationText),
+                  _DetailRow(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Date',
+                    value: _formatDate(item.itemDate),
+                  ),
+                  _DetailRow(
+                      icon: Icons.person_outline,
+                      label: 'Posted by',
+                      value: item.postedByName),
+                ],
+              ),
+            ),
           ),
-          _DetailRow(
-              icon: Icons.person_outline,
-              label: 'Posted by',
-              value: item.postedByName),
           if (!item.isVerified)
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: Text('Pending admin review',
-                  style: TextStyle(color: Colors.amber)),
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Chip(
+                label: const Text('Pending admin review'),
+                avatar: const Icon(Icons.pending_outlined, size: 16),
+                backgroundColor: Colors.amber.withValues(alpha: 0.15),
+                side: BorderSide.none,
+              ),
             ),
         ],
       ),

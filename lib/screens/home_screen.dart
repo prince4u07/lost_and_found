@@ -45,14 +45,23 @@ class _HomeScreenState extends State<HomeScreen> {
       if (auth.isAdmin) 'Admin review'
     ];
     final destinations = <NavigationDestination>[
-      const NavigationDestination(icon: Icon(Icons.search), label: 'Feed'),
       const NavigationDestination(
-          icon: Icon(Icons.forum_outlined), label: 'Chats'),
+          icon: Icon(Icons.search_outlined),
+          selectedIcon: Icon(Icons.search),
+          label: 'Feed'),
       const NavigationDestination(
-          icon: Icon(Icons.person_outline), label: 'Profile'),
+          icon: Icon(Icons.forum_outlined),
+          selectedIcon: Icon(Icons.forum),
+          label: 'Chats'),
+      const NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person),
+          label: 'Profile'),
       if (auth.isAdmin)
         const NavigationDestination(
-            icon: Icon(Icons.verified_user_outlined), label: 'Admin'),
+            icon: Icon(Icons.verified_user_outlined),
+            selectedIcon: Icon(Icons.verified_user),
+            label: 'Admin'),
     ];
 
     if (_index >= pages.length) _index = 0;
@@ -60,12 +69,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(titles[_index])),
       body: IndexedStack(index: _index, children: pages),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _reportItem,
-        icon: const Icon(Icons.add),
-        label: const Text('Report item'),
-      ),
+      floatingActionButton: (_index == 0 || _index == 2)
+          ? FloatingActionButton.extended(
+              onPressed: _reportItem,
+              icon: const Icon(Icons.add),
+              label: const Text('Report item'),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         selectedIndex: _index,
         destinations: destinations,
         onDestinationSelected: (value) => setState(() => _index = value),

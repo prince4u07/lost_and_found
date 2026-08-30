@@ -24,38 +24,63 @@ class ProfileScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
       children: [
-        Row(
-          children: [
-            CircleAvatar(
-              radius: 30,
-              child: Text(user.name.isEmpty
-                  ? '?'
-                  : user.name.substring(0, 1).toUpperCase()),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(user.name,
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 4),
-                  Text(user.email),
-                  if (user.isAdmin)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text('Administrator',
-                          style: TextStyle(color: Color(0xFF79D9D0))),
+        Card(
+          color: const Color(0xFF141414),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 30,
+                      child: Text(user.name.isEmpty
+                          ? '?'
+                          : user.name.substring(0, 1).toUpperCase()),
                     ),
-                ],
-              ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(user.name,
+                              style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 4),
+                          Text(user.email),
+                          if (user.isAdmin)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 4),
+                              child: Text('Administrator',
+                                  style: TextStyle(color: Color(0xFF79D9D0))),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                StreamBuilder<List<LostFoundItem>>(
+                  stream: itemService.myItemsStream(user.uid),
+                  builder: (context, snap) {
+                    final items = snap.data ?? [];
+                    final active = items.where((i) => i.status == ItemStatus.open && i.isVerified).length;
+                    final pending = items.where((i) => !i.isVerified).length;
+                    final resolved = items.where((i) => i.status == ItemStatus.resolved).length;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _StatChip(label: 'Total', count: items.length),
+                        _StatChip(label: 'Active', count: active),
+                        _StatChip(label: 'Pending', count: pending),
+                        _StatChip(label: 'Resolved', count: resolved),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: 'Sign out',
-              onPressed: auth.signOut,
-              icon: const Icon(Icons.logout),
-            ),
-          ],
+          ),
         ),
         const SizedBox(height: 32),
         Text('My reports', style: Theme.of(context).textTheme.titleLarge),
@@ -95,20 +120,11 @@ class ProfileScreen extends StatelessWidget {
                             builder: (_) => ItemDetailsScreen(item: item)),
                       ),
                     ),
-                    Text(
-                      item.status == ItemStatus.resolved
-                          ? 'Resolved'
-                          : item.isVerified
-                              ? 'Published'
-                              : 'Pending review',
-                      style: TextStyle(
-                        color: item.status == ItemStatus.resolved
-                            ? Colors.grey
-                            : item.isVerified
-                                ? const Color(0xFF58D68D)
-                                : Colors.amber,
-                      ),
-                    ),
+                    item.status == ItemStatus.resolved
+                        ? const Chip(label: Text('Resolved'), avatar: Icon(Icons.check_circle_outline, size: 16), backgroundColor: Colors.white10, side: BorderSide.none, visualDensity: VisualDensity.compact)
+                        : item.isVerified
+                            ? Chip(label: const Text('Published'), avatar: const Icon(Icons.public, size: 16), backgroundColor: const Color(0xFF58D68D).withValues(alpha: 0.15), side: BorderSide.none, visualDensity: VisualDensity.compact)
+                            : Chip(label: const Text('Pending review'), avatar: const Icon(Icons.pending_outlined, size: 16), backgroundColor: Colors.amber.withValues(alpha: 0.15), side: BorderSide.none, visualDensity: VisualDensity.compact),
                     const Divider(height: 24),
                   ],
                 );
@@ -116,6 +132,28 @@ class ProfileScreen extends StatelessWidget {
             );
           },
         ),
+        const SizedBox(height: 24),
+        OutlinedButton.icon(
+          onPressed: auth.signOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Sign out'),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final String label;
+  final int count;
+  const _StatChip({required this.label, required this.count});
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text('$count', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 2),
+        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60)),
       ],
     );
   }
