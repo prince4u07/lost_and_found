@@ -50,17 +50,18 @@ class ItemService {
     final ref = _items.doc();
 
     String? photoUrl;
-    if (photoFile != null) {
-      photoUrl = await _storage.uploadItemPhoto(
-          ref.id, await photoFile.readAsBytes(), item.postedBy);
-    }
-
     try {
+      if (photoFile != null) {
+        photoUrl = await _storage.uploadItemPhoto(
+            ref.id, await photoFile.readAsBytes(), item.postedBy);
+      }
       final data = item.toMap();
       data['imageURL'] = photoUrl;
       await ref.set(data);
     } catch (_) {
-      if (photoUrl != null) await _storage.deleteItemPhoto(ref.id);
+      if (photoUrl != null) {
+        await _storage.deleteItemPhoto(ref.id);
+      }
       rethrow;
     }
     return ref.id;

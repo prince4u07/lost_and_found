@@ -38,15 +38,15 @@ class _SignupScreenState extends State<SignupScreen> {
             password: _passwordController.text,
           );
       if (mounted) Navigator.of(context).pop();
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(e.message ?? 'Sign up failed. Please try again.')));
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sign up failed. Please try again.')),
+          SnackBar(content: Text('Sign up failed: ${e.toString()}')),
         );
       }
     } finally {

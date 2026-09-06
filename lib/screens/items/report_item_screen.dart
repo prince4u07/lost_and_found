@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -168,11 +170,10 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         const SnackBar(content: Text('Submitted for admin review.')),
       );
       Navigator.of(context).pop();
-    } catch (_) {
+    } on FirebaseException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Could not submit the item. Please try again.')),
+          SnackBar(content: Text(_reportErrorMessage(error))),
         );
       }
     } finally {
@@ -189,7 +190,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
-            Text('What happened?', style: Theme.of(context).textTheme.titleMedium),
+            Text('What happened?',
+                style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             SegmentedButton<ItemType>(
               segments: const [
@@ -236,7 +238,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             ),
             const SizedBox(height: 20),
             const SizedBox(height: 8),
-            Text('Item details', style: Theme.of(context).textTheme.titleMedium),
+            Text('Item details',
+                style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             TextFormField(
               controller: _titleController,
@@ -266,7 +269,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             ),
             const SizedBox(height: 16),
             const SizedBox(height: 8),
-            Text('Where & when', style: Theme.of(context).textTheme.titleMedium),
+            Text('Where & when',
+                style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             TextFormField(
               readOnly: true,
@@ -311,6 +315,19 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         ),
       ),
     );
+  }
+}
+
+String _reportErrorMessage(FirebaseException error) {
+  switch (error.code) {
+    case 'permission-denied':
+      return 'Your account profile is not ready. Sign out and sign in again.';
+    case 'unauthorized':
+      return 'Storage is not configured for this Firebase project.';
+    case 'canceled':
+      return 'Photo upload was canceled.';
+    default:
+      return error.message ?? 'Could not submit the item. Please try again.';
   }
 }
 

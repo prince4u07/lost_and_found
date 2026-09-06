@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -47,11 +48,10 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
           ),
         ),
       );
-    } catch (_) {
+    } on FirebaseException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Could not start the chat. Please try again.')),
+          SnackBar(content: Text(_chatErrorMessage(error))),
         );
       }
     } finally {
@@ -117,7 +117,8 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       child: InteractiveViewer(
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(14),
-                          child: Image.network(item.photoUrl!, fit: BoxFit.contain),
+                          child: Image.network(item.photoUrl!,
+                              fit: BoxFit.contain),
                         ),
                       ),
                     ),
@@ -235,6 +236,17 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         ),
       ),
     );
+  }
+}
+
+String _chatErrorMessage(FirebaseException error) {
+  switch (error.code) {
+    case 'permission-denied':
+      return 'Chat is available after this item is approved.';
+    case 'failed-precondition':
+      return 'Chat database setup is incomplete. Deploy the Firestore index.';
+    default:
+      return error.message ?? 'Could not start the chat. Please try again.';
   }
 }
 

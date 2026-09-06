@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,10 +43,10 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       await _chatService.sendMessage(widget.threadId, uid, text);
       _controller.clear();
-    } catch (_) {
+    } on FirebaseException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Message not sent. Please try again.')),
+          SnackBar(content: Text(_messageError(error))),
         );
       }
     } finally {
@@ -110,7 +111,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                 horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
                               color: mine
-                                  ? Theme.of(context).colorScheme.primaryContainer
+                                  ? Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer
                                   : Theme.of(context)
                                       .colorScheme
                                       .surfaceContainerHighest,
@@ -132,10 +135,14 @@ class _ChatScreenState extends State<ChatScreen> {
                           ),
                           if (message.timestamp != null)
                             Padding(
-                              padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
+                              padding: const EdgeInsets.only(
+                                  top: 2, left: 4, right: 4),
                               child: Text(
                                 '${message.timestamp!.hour.toString().padLeft(2, '0')}:${message.timestamp!.minute.toString().padLeft(2, '0')}',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
                                       fontSize: 10,
                                       color: Colors.white38,
                                     ),
@@ -172,7 +179,8 @@ class _ChatScreenState extends State<ChatScreen> {
                           hintText: 'Message',
                           border: InputBorder.none,
                           filled: false,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          contentPadding: EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
                         ),
                       ),
                     ),
@@ -189,5 +197,16 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
     );
+  }
+}
+
+String _messageError(FirebaseException error) {
+  switch (error.code) {
+    case 'permission-denied':
+      return 'You are not a participant in this chat.';
+    case 'failed-precondition':
+      return 'Chat database setup is incomplete. Deploy the Firestore index.';
+    default:
+      return error.message ?? 'Message not sent. Please try again.';
   }
 }
