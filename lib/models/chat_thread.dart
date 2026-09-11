@@ -8,6 +8,7 @@ class ChatThread {
   final Map<String, String> participantNames;
   final String lastMessage;
   final DateTime? lastMessageAt;
+  final DateTime? updatedAt;
 
   ChatThread({
     required this.id,
@@ -17,6 +18,7 @@ class ChatThread {
     required this.participantNames,
     this.lastMessage = '',
     this.lastMessageAt,
+    this.updatedAt,
   });
 
   factory ChatThread.fromMap(String id, Map<String, dynamic> map) {
@@ -28,6 +30,7 @@ class ChatThread {
       participantNames: Map<String, String>.from(map['participantNames'] ?? {}),
       lastMessage: map['lastMessage'] ?? '',
       lastMessageAt: (map['lastMessageAt'] as Timestamp?)?.toDate(),
+      updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
     );
   }
 

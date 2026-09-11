@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/chat_service.dart';
 import '../../services/item_service.dart';
 import '../../utils/time_ago.dart';
+import '../../widgets/item_photo.dart';
 import '../chat/chat_screen.dart';
 
 class ItemDetailsScreen extends StatefulWidget {
@@ -117,8 +118,10 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       child: InteractiveViewer(
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(14),
-                          child: Image.network(item.photoUrl!,
-                              fit: BoxFit.contain),
+                          child: ItemPhoto(
+                              photoUrl: item.photoUrl,
+                              fit: BoxFit.contain,
+                              placeholderIconSize: 64),
                         ),
                       ),
                     ),
@@ -126,19 +129,14 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 );
               }
             },
-            child: Hero(
-              tag: 'item_photo_${item.id}',
-              child: AspectRatio(
-                aspectRatio: 4 / 3,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: item.photoUrl == null || item.photoUrl!.isEmpty
-                      ? const ColoredBox(
-                          color: Color(0xFF171717),
-                          child: Icon(Icons.inventory_2_outlined, size: 64),
-                        )
-                      : Image.network(item.photoUrl!, fit: BoxFit.cover),
-                ),
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ItemPhoto(
+                    photoUrl: item.photoUrl,
+                    fit: BoxFit.cover,
+                    placeholderIconSize: 64),
               ),
             ),
           ),

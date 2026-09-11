@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/item.dart';
 import '../utils/time_ago.dart';
+import 'item_photo.dart';
 
 class ItemCard extends StatelessWidget {
   final LostFoundItem item;
@@ -27,36 +28,12 @@ class ItemCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Hero(
-                tag: 'item_photo_${item.id}',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 88,
-                    height: 88,
-                    child: item.photoUrl == null || item.photoUrl!.isEmpty
-                        ? ColoredBox(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            child: const Icon(Icons.inventory_2_outlined, size: 32),
-                          )
-                        : Image.network(
-                            item.photoUrl!,
-                            fit: BoxFit.cover,
-                            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                              if (wasSynchronouslyLoaded) return child;
-                              return AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                child: frame != null ? child : const ColoredBox(color: Color(0xFF171717), child: Icon(Icons.inventory_2_outlined, size: 32)),
-                              );
-                            },
-                            errorBuilder: (_, __, ___) => const ColoredBox(
-                              color: Color(0xFF171717),
-                              child: Icon(Icons.broken_image_outlined),
-                            ),
-                          ),
-                  ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 88,
+                  height: 88,
+                  child: ItemPhoto(photoUrl: item.photoUrl, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 14),

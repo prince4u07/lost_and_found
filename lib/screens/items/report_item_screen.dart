@@ -1,7 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -55,15 +54,24 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
-    final photo = await _picker.pickImage(
-        source: source, imageQuality: 82, maxWidth: 1600);
-    if (photo == null) return;
-    final bytes = await photo.readAsBytes();
-    if (!mounted) return;
-    setState(() {
-      _photo = photo;
-      _photoBytes = bytes;
-    });
+    try {
+      final photo = await _picker.pickImage(
+          source: source, imageQuality: 70, maxWidth: 1024);
+      if (photo == null) return;
+      final bytes = await photo.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _photo = photo;
+        _photoBytes = bytes;
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Could not read that photo. Try another image.')),
+        );
+      }
+    }
   }
 
   Future<void> _choosePhotoSource() async {
@@ -171,9 +179,16 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       );
       Navigator.of(context).pop();
     } on FirebaseException catch (error) {
+      debugPrint('Report submit failed: [${error.code}] ${error.message}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_reportErrorMessage(error))),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not submit the item: $error')),
         );
       }
     } finally {
@@ -325,7 +340,11 @@ String _reportErrorMessage(FirebaseException error) {
     case 'unauthorized':
       return 'Storage is not configured for this Firebase project.';
     case 'canceled':
-      return 'Photo upload was canceled.';
+      final detail = error.message;
+      if (detail == null || detail.isEmpty) {
+        return 'Photo upload was canceled.';
+      }
+      return 'Photo upload was canceled: $detail';
     default:
       return error.message ?? 'Could not submit the item. Please try again.';
   }

@@ -36,12 +36,21 @@ class ChatService {
   }
 
   Stream<List<ChatThread>> threadsForUser(String uid) {
-    return _chats
-        .where('participants', arrayContains: uid)
-        .orderBy('updatedAt', descending: true)
-        .snapshots()
-        .map((snap) =>
-            snap.docs.map((d) => ChatThread.fromMap(d.id, d.data())).toList());
+    // No orderBy here: sorting client-side avoids a composite index.
+    return _chats.where('participants', arrayContains: uid).snapshots().map(
+        (snap) {
+      final list =
+          snap.docs.map((d) => ChatThread.fromMap(d.id, d.data())).toList();
+      list.sort((a, b) {
+        final x = a.updatedAt ?? a.lastMessageAt;
+        final y = b.updatedAt ?? b.lastMessageAt;
+        if (x == null && y == null) return 0;
+        if (x == null) return 1;
+        if (y == null) return -1;
+        return y.compareTo(x);
+      });
+      return list;
+    });
   }
 
   Stream<List<ChatMessage>> messagesForThread(String threadId) {
